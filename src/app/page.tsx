@@ -6,7 +6,7 @@ import { UserBatchList } from "./UserBatchList";
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const { activeBatches } = await getDashboardData();
+  const { activeBatches, historyBatches } = await getDashboardData();
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 p-4 pb-24">
@@ -16,7 +16,7 @@ export default async function Home() {
       </header>
 
       <main className="max-w-md mx-auto space-y-4">
-        <UserBatchList initialBatches={activeBatches} />
+        <UserBatchList initialBatches={activeBatches} historyBatches={historyBatches} />
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-gray-50 via-gray-50 to-transparent">

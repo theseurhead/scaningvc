@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getAdminBatches, getAdminSummary, getBatchHistory, getUsers, hardDeleteBatch } from './actions';
 import { logout } from '../login/actions';
 import Link from 'next/link';
@@ -13,7 +13,9 @@ export default function AdminPage() {
   // Filters
   const [page, setPage] = useState(1);
   const [searchKode, setSearchKode] = useState('');
+  const [debouncedSearchKode, setDebouncedSearchKode] = useState('');
   const [userId, setUserId] = useState('');
+  const latestRequestIdRef = useRef(0);
   
   // Options
   const [users, setUsers] = useState<any[]>([]);
@@ -22,15 +24,23 @@ export default function AdminPage() {
   const [historyData, setHistoryData] = useState<{ batchInfo: any, scans: any[] } | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  const loadData = async () => {
+  const loadData = async (
+    targetPage = page,
+    targetSearch = debouncedSearchKode,
+    targetUserId = userId
+  ) => {
+    const requestId = ++latestRequestIdRef.current;
     setLoading(true);
     try {
-      const res = await getAdminBatches({ page, pageSize: 20, searchKode, userId });
+      const res = await getAdminBatches({ page: targetPage, pageSize: 20, searchKode: targetSearch, userId: targetUserId });
+      if (requestId !== latestRequestIdRef.current) return;
       setBatchesData(res.data);
     } catch (error) {
       console.error(error);
     }
-    setLoading(false);
+    if (requestId === latestRequestIdRef.current) {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -40,7 +50,14 @@ export default function AdminPage() {
 
   useEffect(() => {
     loadData();
-  }, [page, searchKode, userId]);
+  }, [page, debouncedSearchKode, userId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchKode(searchKode.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchKode]);
 
   const viewHistory = async (batchId: string) => {
     setHistoryLoading(true);
@@ -136,14 +153,27 @@ export default function AdminPage() {
               type="text" 
               placeholder="Cari kode dasar SN..." 
               value={searchKode}
-              onChange={e => setSearchKode(e.target.value)}
+              onChange={e => {
+                setSearchKode(e.target.value);
+                setPage(1);
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setPage(1);
+                  setDebouncedSearchKode(searchKode.trim());
+                }
+              }}
               className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:border-red-400 outline-none text-sm font-mono"
             />
           </div>
           <div className="w-[200px]">
             <label className="block text-xs font-bold text-gray-500 mb-1.5">User</label>
             <select 
-              value={userId} onChange={e => setUserId(e.target.value)}
+              value={userId} onChange={e => {
+                setUserId(e.target.value);
+                setPage(1);
+              }}
               className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none text-sm"
             >
               <option value="">Semua User</option>

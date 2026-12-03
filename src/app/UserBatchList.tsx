@@ -5,6 +5,7 @@ import { BatchCard } from './BatchCard';
 
 interface UserBatchListProps {
   initialBatches: any[];
+  historyBatches?: any[];
 }
 
 /**
@@ -61,7 +62,7 @@ function matchesSN(batch: any, rawQuery: string): boolean {
   return false;
 }
 
-export function UserBatchList({ initialBatches }: UserBatchListProps) {
+export function UserBatchList({ initialBatches, historyBatches = [] }: UserBatchListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -112,8 +113,9 @@ export function UserBatchList({ initialBatches }: UserBatchListProps) {
 
   const filteredBatches = useMemo(() => {
     if (!searchQuery) return initialBatches;
-    return initialBatches.filter((b) => matchesSN(b, searchQuery));
-  }, [initialBatches, searchQuery]);
+    const allBatches = [...initialBatches, ...historyBatches];
+    return allBatches.filter((b) => matchesSN(b, searchQuery));
+  }, [initialBatches, historyBatches, searchQuery]);
 
   return (
     <div className="space-y-4">
@@ -155,7 +157,7 @@ export function UserBatchList({ initialBatches }: UserBatchListProps) {
             </svg>
             <p className="text-gray-700 font-medium text-sm">SN tidak ditemukan</p>
             <p className="text-gray-400 text-xs mt-1">
-              Tidak ada batch aktif untuk &ldquo;{searchQuery}&rdquo;
+              Tidak ada batch untuk &ldquo;{searchQuery}&rdquo;
             </p>
             <button
               type="button"

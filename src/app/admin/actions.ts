@@ -32,8 +32,9 @@ export async function getAdminBatches(params: {
     profiles ( nama, username )
   `, { count: 'exact' })
 
-  if (params.searchKode) {
-    query = query.ilike('kode_dasar_sn', `%${params.searchKode}%`)
+  const searchKode = params.searchKode?.trim()
+  if (searchKode) {
+    query = query.ilike('kode_dasar_sn', `%${searchKode}%`)
   }
   if (params.userId) {
     query = query.eq('user_id', params.userId)
